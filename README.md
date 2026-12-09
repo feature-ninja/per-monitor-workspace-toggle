@@ -52,7 +52,7 @@ omarchy plugin remove feature-ninja.per-monitor-workspaces
 
 ## How it works
 
-Off writes `~/.local/state/omarchy/toggles/hypr/per-monitor-workspaces-off.lua`, which loads `hypr/global-workspaces.lua` after Omarchy's bindings and yours. That file points `o.workspaces` at global dispatchers and rebinds the keys above. The bar reads each monitor's block of ten from `~/.local/state/omarchy/monitor-workspaces`, so off puts every monitor on block 0 there. The real assignments wait in `monitor-workspaces.per-monitor` and return when you switch back on, so each monitor gets its old block.
+Off writes `~/.local/state/omarchy/toggles/hypr/per-monitor-workspaces-off.lua`, which loads `hypr/global-workspaces.lua` after Omarchy's bindings and yours. That file points `o.workspaces` at global dispatchers and rebinds the keys above. The bar reads each monitor's block of ten from `~/.local/state/omarchy/monitors/workspaces`, so off puts every monitor on block 0 there. The real assignments wait in `workspaces.per-monitor` and return when you switch back on, so each monitor gets its old block.
 
 Omarchy's menu only reads its own defaults and `~/.config/omarchy/extensions/omarchy-menu.jsonc`, so `menu install` writes the two Toggle rows into a marked block in that file, and `menu remove` deletes the block. If the plugin is removed first, the rows hide themselves.
 

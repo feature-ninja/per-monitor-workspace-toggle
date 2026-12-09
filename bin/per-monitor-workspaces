@@ -16,7 +16,7 @@ menu_begin="  // >>> per-monitor-workspaces: written by the plugin, edits here a
 menu_end="  // <<< per-monitor-workspaces"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
 flag="$state_dir/toggles/hypr/per-monitor-workspaces-off.lua"
-blocks_file="$state_dir/monitor-workspaces"
+blocks_file="$state_dir/monitors/workspaces"
 saved_blocks_file="$blocks_file.per-monitor"
 
 enabled() {

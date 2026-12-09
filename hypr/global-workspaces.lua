@@ -11,7 +11,8 @@ local paths = require("default.hypr.paths")
 
 local SLOTS = workspaces.slots
 
-local BLOCKS_FILE = paths.state_home .. "/omarchy/monitor-workspaces"
+local BLOCKS_DIR = paths.state_home .. "/omarchy/monitors"
+local BLOCKS_FILE = BLOCKS_DIR .. "/workspaces"
 local SAVED_BLOCKS_FILE = BLOCKS_FILE .. ".per-monitor"
 
 -- Omarchy renumbers workspaces into per-monitor blocks on every reload and
@@ -55,6 +56,10 @@ local function flatten_blocks()
   end
 
   local file = io.open(BLOCKS_FILE, "w")
+  if not file then
+    os.execute("mkdir -p " .. o.shell_quote(BLOCKS_DIR))
+    file = io.open(BLOCKS_FILE, "w")
+  end
   if file then
     file:write(table.concat(lines))
     file:close()
