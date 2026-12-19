@@ -9,6 +9,35 @@ end
 
 local paths = require("default.hypr.paths")
 
+-- This file patches Omarchy's internals, so it only runs on the Omarchy version
+-- it was switched on for (bin/per-monitor-workspaces writes the stamp). After
+-- an update Omarchy stays per-monitor until the user approves the new version
+-- with `per-monitor-workspaces approve`, or switches off and on again.
+local function omarchy_version()
+  local pipe = io.popen("omarchy-version 2>/dev/null")
+  if not pipe then
+    return nil
+  end
+  local version = (pipe:read("*a") or ""):gsub("%s+$", "")
+  pipe:close()
+  return version ~= "" and version or nil
+end
+
+local function approved()
+  local file = io.open(paths.state_home .. "/omarchy/per-monitor-workspaces.version", "r")
+  if not file then
+    return false
+  end
+  local stamp = (file:read("*a") or ""):gsub("%s+$", "")
+  file:close()
+  return stamp == omarchy_version()
+end
+
+if not approved() then
+  hl.exec_cmd(o.notify("Global workspaces are paused: Omarchy was updated. Run per-monitor-workspaces approve to resume."))
+  return
+end
+
 local SLOTS = workspaces.slots
 
 local BLOCKS_DIR = paths.state_home .. "/omarchy/monitors"
@@ -131,11 +160,38 @@ for workspace = 1, 10 do
   }
 end
 
-for _, binding in ipairs(bindings) do
-  o.rebind(binding[1], binding[2], binding[3])
+-- Keys the user bound in their own bindings.lua stay theirs. This file loads
+-- after it, so any key written there between quotes (outside a comment) is
+-- left alone, however the user spelled the spacing or case.
+local function normalize(keys)
+  return (keys:lower():gsub("%s+", ""))
 end
 
--- Per-monitor mode added these; global mode had nothing on them.
-for _, direction in ipairs({ "LEFT", "RIGHT", "UP", "DOWN" }) do
-  hl.unbind("SUPER + SHIFT + CTRL + " .. direction)
+local function user_keys()
+  local keys = {}
+  local file = io.open(paths.config_home .. "/hypr/bindings.lua", "r")
+  if not file then
+    return keys
+  end
+
+  for raw in file:lines() do
+    local line = raw:gsub("%-%-.*$", "")
+    for quoted in line:gmatch('"([^"]+)"') do
+      keys[normalize(quoted)] = true
+    end
+    for quoted in line:gmatch("'([^']+)'") do
+      keys[normalize(quoted)] = true
+    end
+  end
+
+  file:close()
+  return keys
+end
+
+local mine = user_keys()
+
+for _, binding in ipairs(bindings) do
+  if not mine[normalize(binding[1])] then
+    o.rebind(binding[1], binding[2], binding[3])
+  end
 end

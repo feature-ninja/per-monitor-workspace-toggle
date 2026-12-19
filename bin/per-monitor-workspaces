@@ -6,7 +6,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: per-monitor-workspaces [toggle|on|off|status|menu install|menu remove]" >&2
+  echo "Usage: per-monitor-workspaces [toggle|on|off|status|approve|menu install|menu remove]" >&2
 }
 
 plugin_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -18,16 +18,27 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
 flag="$state_dir/toggles/hypr/per-monitor-workspaces-off.lua"
 blocks_file="$state_dir/monitors/workspaces"
 saved_blocks_file="$blocks_file.per-monitor"
+# The Omarchy version global mode was last approved on. global-workspaces.lua
+# stays inactive when it differs, since it patches Omarchy's internals.
+stamp_file="$state_dir/per-monitor-workspaces.version"
+
+omarchy_version() {
+  omarchy-version 2>/dev/null || echo unknown
+}
 
 enabled() {
   [[ ! -f $flag ]]
 }
 
+# on: per-monitor. off: global and active. stale: global is set but Omarchy was
+# updated since, so it is inactive until approved or switched off and on again.
 print_status() {
   if enabled; then
     echo on
-  else
+  elif [[ -f $stamp_file && $(<"$stamp_file") == "$(omarchy_version)" ]]; then
     echo off
+  else
+    echo stale
   fi
 }
 
@@ -41,6 +52,7 @@ off() {
   fi
 
   mkdir -p "$(dirname "$flag")"
+  omarchy_version >"$stamp_file"
   cat >"$flag" <<EOF
 -- Written by per-monitor-workspaces; delete to turn per-monitor workspaces back on.
 local path = [==[$plugin_dir/hypr/global-workspaces.lua]==]
@@ -56,7 +68,7 @@ EOF
 # beside it. It has to be back before Hyprland reloads and reads it.
 on() {
   enabled && return
-  rm -f "$flag"
+  rm -f "$flag" "$stamp_file"
 
   if [[ -f $saved_blocks_file ]]; then
     mv -f "$saved_blocks_file" "$blocks_file"
@@ -118,7 +130,7 @@ menu_install() {
   menu_write "$(cat <<EOF
 $menu_begin
   "trigger.toggle.per-monitor-workspaces-global": {"icon":"󰍹","label":"Global Workspaces","when":"[[ $status_check == on ]]","action":"'$script' toggle"},
-  "trigger.toggle.per-monitor-workspaces-per-monitor": {"icon":"󰍺","label":"Per-monitor Workspaces","when":"[[ $status_check == off ]]","action":"'$script' toggle"},
+  "trigger.toggle.per-monitor-workspaces-per-monitor": {"icon":"󰍺","label":"Per-monitor Workspaces","when":"[[ $status_check != on ]]","action":"'$script' toggle"},
 $menu_end
 EOF
   )"
@@ -149,6 +161,15 @@ case "${1:-toggle}" in
     ;;
   on) on ;;
   off) off ;;
+  approve)
+    # Trust the Omarchy that is installed now, once checked that global mode
+    # still works on it.
+    if enabled; then
+      echo "Global workspaces are not set, nothing to approve." >&2
+      exit 1
+    fi
+    omarchy_version >"$stamp_file"
+    ;;
   toggle)
     if enabled; then
       off

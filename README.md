@@ -48,7 +48,7 @@ omarchy plugin remove feature-ninja.per-monitor-workspaces
 - Omarchy stops renumbering workspaces on reloads and hotplugs.
 - Every monitor's bar lists workspaces 1-10.
 - Workspaces left at 11 and up move into free numbers 1-10.
-- `Super + Shift + Ctrl + Arrows` (move window to monitor), which per-monitor mode added, is unbound.
+- `Super + Shift + Ctrl + Arrows` (move window to monitor) keeps working, as it does in per-monitor mode.
 
 ## How it works
 
@@ -58,9 +58,19 @@ Omarchy's menu only reads its own defaults and `~/.config/omarchy/extensions/oma
 
 A switch that renumbers workspaces restarts the Omarchy shell, because Quickshell keeps listing the old numbers in the bar until it restarts.
 
+## After an Omarchy update
+
+Global mode patches Omarchy's internals, so it records the Omarchy version it was switched on for. After an update the plugin stays inactive: Omarchy runs per-monitor, a notification says so, and the bar shows the per-monitor icon. Once you have checked that global mode still works on the new version, resume it with:
+
+```bash
+~/.config/omarchy/plugins/feature-ninja.per-monitor-workspaces/bin/per-monitor-workspaces approve
+```
+
+Switching to per-monitor and back to global approves the new version too. `status` prints `on`, `off` or `stale` (global set, waiting for approval).
+
 ## Caveats
 
-- While off, the plugin's bindings replace any custom bindings you made on the same keys in `~/.config/hypr/bindings.lua`, and your own `Super + Shift + Ctrl + Arrows` bindings are removed.
+- While off, a key you bind in `~/.config/hypr/bindings.lua` stays yours, and the plugin leaves it alone. It finds those keys by reading the quoted strings of that file, so a key built in code (a loop, a variable) is not seen and gets the plugin's binding.
 - A workspace created above 10 while off, such as by a window rule, shows in the bar after 1-10 until the next reload moves it into a free slot.
 - The menu rows are English only, because the menu file has no translation support.
 - Saved per-workspace layouts (scrolling, floating) are keyed by number, so a renumbered workspace loses its layout. Omarchy has the same gap.
